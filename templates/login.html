@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in &middot; InboxPulse</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <div class="login-mark" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <rect width="40" height="40" rx="12" fill="url(#g)"/>
+        <path d="M9 14l11 8 11-8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="9" y="12" width="22" height="16" rx="3" stroke="#fff" stroke-width="2.2"/>
+        <defs><linearGradient id="g" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+      </svg>
+    </div>
+    <h1>InboxPulse</h1>
+    <p class="login-sub">Sign in to access the mailbox dashboard.</p>
+    {% if error %}<p class="login-error">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('login_post') }}{% if request.args.get('next') %}?next={{ request.args.get('next') }}{% endif %}">
+      <label>Username<input name="username" autocomplete="username" required autofocus></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

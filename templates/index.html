@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InboxPulse &middot; Mailbox Dashboard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="url(#gBrand)"/>
+        <path d="M9 14l11 8 11-8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="9" y="12" width="22" height="16" rx="3" stroke="#fff" stroke-width="2.2"/>
+        <defs><linearGradient id="gBrand" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+      </svg>
+      <span>InboxPulse</span>
+    </div>
+    <nav class="nav" aria-label="Main navigation">
+      <button class="nav-item active" data-page="dashboard"><i data-ic="grid"></i>Dashboard</button>
+      <button class="nav-item" data-page="check"><i data-ic="mail"></i>Check Mailboxes</button>
+      <button class="nav-item" data-page="import"><i data-ic="upload"></i>Import Accounts</button>
+      <button class="nav-item" data-page="results"><i data-ic="table"></i>Results</button>
+      <button class="nav-item" data-page="logs"><i data-ic="activity"></i>Activity Logs</button>
+      <button class="nav-item" data-page="settings"><i data-ic="settings"></i>Settings</button>
+    </nav>
+    <div class="sidebar-foot">
+      {% if auth_enabled %}
+      <form method="post" action="{{ url_for('logout') }}"><button class="logout-btn" type="submit"><i data-ic="logout"></i>Sign out</button></form>
+      {% else %}
+      <p class="auth-warning">No login configured</p>
+      {% endif %}
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu"><i data-ic="menu"></i></button>
+      <div class="topbar-title" id="pageTitle">Dashboard</div>
+      <div class="topbar-search">
+        <i data-ic="search"></i>
+        <input id="globalSearch" type="search" placeholder="Search accounts, results, errors&hellip;">
+      </div>
+      <div class="status-pill" id="systemStatus"><span class="dot"></span>System Online</div>
+      <div class="topbar-profile">
+        <div class="avatar">IP</div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- DASHBOARD -->
+      <section class="page" data-page="dashboard">
+        <div class="cards-grid" id="statCards">
+          <div class="stat-card">
+            <div class="stat-head"><span>Total Accounts</span><i data-ic="users"></i></div>
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-sub">in the current batch</div>
+          </div>
+          <div class="stat-card accent-mint">
+            <div class="stat-head"><span>Successfully Checked</span><i data-ic="check"></i></div>
+            <div class="stat-value" id="statSuccess">0</div>
+            <div class="stat-sub" id="statSuccessSub">0% success rate</div>
+          </div>
+          <div class="stat-card accent-violet">
+            <div class="stat-head"><span>Total Inbox Emails</span><i data-ic="inbox"></i></div>
+            <div class="stat-value" id="statInbox">0</div>
+            <div class="stat-sub" id="statUnreadSub">0 unread</div>
+          </div>
+          <div class="stat-card accent-rose">
+            <div class="stat-head"><span>Failed Accounts</span><i data-ic="alert"></i></div>
+            <div class="stat-value" id="statFailed">0</div>
+            <div class="stat-sub">check Activity Logs for details</div>
+          </div>
+        </div>
+
+        <div class="panels-row">
+          <div class="panel panel-wide">
+            <div class="panel-head"><h2>Current job</h2><span class="pill" id="jobStatusPill">Idle</span></div>
+            <div class="progress-track"><div class="progress-fill" id="dashProgressFill" style="width:0%"></div></div>
+            <p class="muted" id="dashProgressLabel">No job has been run yet. Import accounts to get started.</p>
+            <div class="quick-actions">
+              <button class="btn btn-ghost" data-goto="import"><i data-ic="upload"></i>Import Accounts</button>
+              <button class="btn btn-primary" data-goto="check"><i data-ic="mail"></i>Check Mailboxes</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Recent activity</h2></div>
+            <ul class="mini-log" id="dashMiniLog"><li class="muted">Nothing yet.</li></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHECK MAILBOXES -->
+      <section class="page hidden" data-page="check">
+        <div class="panel">
+          <div class="panel-head"><h2>Batch processing</h2><span class="pill" id="checkStatusPill">Idle</span></div>
+          <p class="muted" id="checkSummary">Import a TXT file of accounts first (see the Import Accounts page).</p>
+
+          <div class="settings-row">
+            <label>Workers<input type="number" id="cfgWorkers" min="1" max="20" value="5"></label>
+            <label>Timeout (s)<input type="number" id="cfgTimeout" min="3" max="60" value="20"></label>
+            <label>Retries<input type="number" id="cfgRetries" min="0" max="3" value="1"></label>
+          </div>
+
+          <div class="progress-track"><div class="progress-fill" id="checkProgressFill" style="width:0%"></div></div>
+          <p class="muted" id="checkProgressLabel">0 / 0 processed</p>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnStart"><i data-ic="play"></i>Start Processing</button>
+            <button class="btn btn-ghost" id="btnPause" disabled><i data-ic="pause"></i>Pause</button>
+            <button class="btn btn-ghost" id="btnResume" disabled hidden><i data-ic="play"></i>Resume</button>
+            <button class="btn btn-danger-ghost" id="btnCancel" disabled><i data-ic="stop"></i>Cancel</button>
+          </div>
+
+          <div class="live-stats" id="liveStats" hidden>
+            <div><b id="liveProcessed">0</b><span>Processed</span></div>
+            <div><b id="liveSuccess">0</b><span>Success</span></div>
+            <div><b id="liveFailed">0</b><span>Failed</span></div>
+            <div><b id="liveCurrent">&mdash;</b><span>Current account</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Quick single check</h2></div>
+          <p class="muted">Checks one mailbox immediately. The password is sent for this check only and is never stored or logged.</p>
+          <form id="quickForm" class="quick-form">
+            <label>Email address<input name="email" type="email" required placeholder="you@example.com" autocomplete="username"></label>
+            <label>Password / app password<input name="password" type="password" required autocomplete="current-password"></label>
+            <label>IMAP server (optional)<input name="host" type="text" placeholder="Leave blank for supported providers"></label>
+            <button class="btn btn-primary" type="submit">Check inbox</button>
+          </form>
+          <p class="form-status" id="quickStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- IMPORT ACCOUNTS -->
+      <section class="page hidden" data-page="import">
+        <div class="panel">
+          <div class="panel-head"><h2>Import Accounts</h2></div>
+          <p class="muted">Upload a plain-text file, one account per line: <code>email:password</code>, optionally followed by <code>:host</code>, <code>:port</code>, <code>:ssl</code>. Lines starting with <code>#</code> are ignored.</p>
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload TXT file">
+            <i data-ic="upload" class="drop-icon"></i>
+            <p><strong>Drag &amp; drop</strong> your accounts.txt here</p>
+            <p class="muted">or</p>
+            <button class="btn btn-ghost" id="browseBtn" type="button">Browse Files</button>
+            <input type="file" id="fileInput" accept=".txt" hidden>
+          </div>
+          <div class="file-chip" id="fileChip" hidden>
+            <i data-ic="file"></i>
+            <span id="fileName"></span>
+            <span class="muted" id="fileSize"></span>
+          </div>
+          <p class="form-status" id="importStatus" role="status" aria-live="polite"></p>
+        </div>
+        <div class="panel" id="importPreviewPanel" hidden>
+          <div class="panel-head"><h2>Parsed accounts</h2><span class="pill" id="importCountPill">0</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Email</th><th>Provider / Host</th></tr></thead>
+              <tbody id="importPreviewBody"></tbody>
+            </table>
+          </div>
+          <div id="importProblems" class="problems" hidden></div>
+        </div>
+      </section>
+
+      <!-- RESULTS -->
+      <section class="page hidden" data-page="results">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Results</h2>
+            <button class="btn btn-ghost" id="exportBtn"><i data-ic="download"></i>Export TXT</button>
+          </div>
+          <div class="results-toolbar">
+            <div class="search-box"><i data-ic="search"></i><input id="resultsSearch" type="search" placeholder="Filter by email, provider or error&hellip;"></div>
+            <select id="resultsStatusFilter">
+              <option value="all">All statuses</option>
+              <option value="ok">Success</option>
+              <option value="failed">Failed</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Email Address</th><th>Inbox Count</th><th>Provider</th><th>Status</th><th>Processing Time</th></tr></thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+            <p class="muted" id="resultsEmpty" hidden>No results yet.</p>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </section>
+
+      <!-- ACTIVITY LOGS -->
+      <section class="page hidden" data-page="logs">
+        <div class="panel">
+          <div class="panel-head"><h2>Activity Logs</h2></div>
+          <ul class="log-feed" id="logFeed"><li class="muted">No activity yet.</li></ul>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page hidden" data-page="settings">
+        <div class="panel">
+          <div class="panel-head"><h2>Processing defaults</h2></div>
+          <p class="muted">These defaults are applied the next time you start a batch job from the Check Mailboxes page.</p>
+          <div class="settings-row">
+            <label>Workers<input type="number" id="setWorkers" min="1" max="20" value="5"></label>
+            <label>Timeout (s)<input type="number" id="setTimeout" min="3" max="60" value="20"></label>
+            <label>Retries<input type="number" id="setRetries" min="0" max="3" value="1"></label>
+          </div>
+          <label class="checkbox-row"><input type="checkbox" id="setMask"> Mask email addresses in the Results table</label>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Accent theme</h2></div>
+          <div class="theme-swatches" id="themeSwatches"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Security</h2></div>
+          {% if auth_enabled %}
+          <p class="muted">Login is required for this dashboard (DASHBOARD_USERNAME / DASHBOARD_PASSWORD are set).</p>
+          {% else %}
+          <p class="muted">No login is configured. Set <code>DASHBOARD_USERNAME</code> and <code>DASHBOARD_PASSWORD</code> environment variables before exposing this publicly.</p>
+          {% endif %}
+          <p class="muted">API requests are rate limited per IP address to guard against abuse.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

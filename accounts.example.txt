@@ -1,0 +1,4 @@
+# One account per line: email:password[:host[:port[:ssl]]]
+# Lines starting with # are ignored. Use an app password where your provider requires one.
+you@gmail.com:APP_PASSWORD
+you@example.com:PASSWORD:imap.example.com:143:false
