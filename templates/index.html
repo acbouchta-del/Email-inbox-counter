@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>InboxPulse &middot; Mailbox Dashboard</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/theme-switcher.css') }}">
 </head>
 <body>
 <div class="shell">
@@ -45,6 +46,7 @@
         <input id="globalSearch" type="search" placeholder="Search accounts, results, errors&hellip;">
       </div>
       <div class="status-pill" id="systemStatus"><span class="dot"></span>System Online</div>
+      <div class="accent-dock" id="accentDock"></div>
       <div class="topbar-profile">
         <div class="avatar">IP</div>
       </div>
@@ -234,5 +236,6 @@
 </div>
 
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme-switcher.js') }}"></script>
 </body>
 </html>

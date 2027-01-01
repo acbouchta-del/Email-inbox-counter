@@ -216,13 +216,6 @@ tr:last-child td{border-bottom:0}
 .log-level.error{color:var(--rose); background:#fb718518}
 .log-level.warning{color:var(--amber); background:#fbbf2418}
 
-/* ---------- Theme swatches ---------- */
-.theme-swatches{display:flex; gap:10px; flex-wrap:wrap}
-.theme-swatches button{width:36px; height:36px; border-radius:50%; cursor:pointer; border:2px solid #ffffff30;
-  background:linear-gradient(135deg,var(--c1) 50%, var(--c2) 50%); transition:transform .15s ease}
-.theme-swatches button:hover{transform:scale(1.12)}
-.theme-swatches button.active{box-shadow:0 0 0 3px var(--c1), 0 0 18px var(--c1)}
-
 /* ---------- Login page ---------- */
 .login-body{display:flex; align-items:center; justify-content:center; min-height:100vh;
   background:radial-gradient(700px 400px at 50% 0%,#8b5cf633,transparent 60%), var(--bg)}

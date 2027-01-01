@@ -299,31 +299,6 @@
   }
 
   // -------------------------------------------------------------- settings
-  const themes = [
-    ["Violet / Cyan", "#8b5cf6", "#22d3ee"], ["Emerald", "#34d399", "#10b981"],
-    ["Sapphire", "#60a5fa", "#2563eb"], ["Magenta", "#f472b6", "#db2777"],
-    ["Amber", "#fbbf24", "#f59e0b"], ["Rose", "#fb7185", "#e11d48"],
-  ];
-  const swatchWrap = $("#themeSwatches");
-  themes.forEach(([name, c1, c2], i) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.title = name; b.style.setProperty("--c1", c1); b.style.setProperty("--c2", c2);
-    b.addEventListener("click", () => applyTheme(i));
-    swatchWrap.append(b);
-  });
-  function applyTheme(i) {
-    const [, c1, c2] = themes[i];
-    document.documentElement.style.setProperty("--violet", c1);
-    document.documentElement.style.setProperty("--cyan", c2);
-    $$("#themeSwatches button").forEach((b, k) => b.classList.toggle("active", k === i));
-    try { localStorage.setItem("accentTheme", i); } catch (_) {}
-  }
-  (() => {
-    let saved = 0;
-    try { saved = Number(localStorage.getItem("accentTheme")) || 0; } catch (_) {}
-    applyTheme(saved);
-  })();
-
   $("#setMask").addEventListener("change", e => {
     try { localStorage.setItem("maskEmails", e.target.checked ? "1" : "0"); } catch (_) {}
   });
