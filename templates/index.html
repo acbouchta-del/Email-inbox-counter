@@ -3,232 +3,159 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>InboxPulse &middot; Mailbox Dashboard</title>
-<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+<meta name="theme-color" content="#4c1d95">
+<title>InboxPulse · Email inbox counter</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/themes.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4.5M7 9l5-5 5 5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol><symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M3 15h18M9 10v10"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.200 1.800 6 5M16 5.500a3 3 0 010 5.600M18 14.500c1.600.7 2.600 2.300 3 4.500"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4.500M12 16.800v.2M10.300 4.500L3 17.500A2 2 0 004.700 20.500h14.600a2 2 0 001.700-3L13.700 4.500a2 2 0 00-3.400 0z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.500 5.500v13M15.500 5.500v13"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M13.500 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8.500zM13.500 3v5.500H19M8.500 13h7M8.500 16.500h5"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6zM9 12l2.200 2.200L15.500 10"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0014 4.500l2-2.500M20 20v-5h-5"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5.500l6.500 6.500L9 18.500"/></symbol></svg>
-<div class="shell">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg class="ic " aria-hidden="true"><use href="#i-mail"/></svg></span><span class="brand-name">InboxPulse</span></div>
-    <nav class="nav" aria-label="Main navigation">
-      <button class="nav-item active" data-page="dashboard"><svg class="ic " aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span></button>
-      <button class="nav-item" data-page="check"><svg class="ic " aria-hidden="true"><use href="#i-mail"/></svg><span>Check Mailboxes</span></button>
-      <button class="nav-item" data-page="import"><svg class="ic " aria-hidden="true"><use href="#i-upload"/></svg><span>Import Accounts</span><em class="badge" id="navImported" hidden></em></button>
-      <button class="nav-item" data-page="results"><svg class="ic " aria-hidden="true"><use href="#i-table"/></svg><span>Results</span></button>
-      <button class="nav-item" data-page="logs"><svg class="ic " aria-hidden="true"><use href="#i-activity"/></svg><span>Activity Logs</span></button>
-      <button class="nav-item" data-page="settings"><svg class="ic " aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span></button>
-    </nav>
-    <div class="sidebar-foot">
-      <button class="job-mini" type="button" data-goto="check" id="jobMini" hidden>
-        <span><b id="jobMiniLabel">Running</b><i id="jobMiniPct">0%</i></span>
-        <span class="meter"><span id="jobMiniFill"></span></span>
-      </button>
-      {% if auth_enabled %}
-      <form method="post" action="{{ url_for('logout') }}"><button class="logout-btn" type="submit"><svg class="ic " aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></form>
-      {% else %}
-      <p class="auth-warning"><svg class="ic " aria-hidden="true"><use href="#i-alert"/></svg><span>No login configured</span></p>
-      {% endif %}
-    </div>
-  </aside>
-  <div class="scrim" id="scrim"></div>
-
-  <div class="main">
-    <header class="topbar">
-      <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false"><svg class="ic " aria-hidden="true"><use href="#i-menu"/></svg></button>
-      <div class="titles"><h1 class="topbar-title" id="pageTitle">Dashboard</h1><p id="pageSub">Your current batch at a glance</p></div>
-      <div class="topbar-search"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg><input id="globalSearch" type="search" placeholder="Search results&hellip;" aria-label="Search results"><kbd>/</kbd></div>
-      <div class="status-pill" id="systemStatus" role="status"><span class="dot"></span><span class="status-text">System Online</span></div>
-      <div class="dock" id="accentDock">
-        <button type="button" class="dock-trigger" aria-label="Choose color theme" aria-expanded="false"><span></span></button>
-        <div class="dock-tray" data-swatches="dots" role="group" aria-label="Color theme"></div>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4.5M7 9l5-5 5 5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4.5M12 16.8v.2M10.3 4.5L3 17.5a2 2 0 001.7 3h14.6a2 2 0 001.7-3L13.7 4.5a2 2 0 00-3.4 0z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.500-6.500z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2"/></symbol><symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.500-7 5 14 2.500-7h4"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0014 4.500l2-2.500M20 20v-5h-5"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9"/></symbol></svg>
+<header class="masthead">
+  <div class="wrap">
+    <div class="topline">
+      <div class="brand"><span class="brand-mark"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span><span>InboxPulse</span></div>
+      <div class="top-actions">
+        <div class="status-pill" id="systemStatus" role="status"><span class="dot"></span><span class="status-text">System Online</span></div>
+        {% if auth_enabled %}
+        <form method="post" action="{{ url_for('logout') }}"><button class="btn btn-soft small" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></form>
+        {% endif %}
       </div>
-      <div class="avatar" aria-hidden="true">IP</div>
-    </header>
+    </div>
+    <div class="intro">
+      <div>
+        <h1>Count every inbox</h1>
+        <p>Add your accounts, check them, and read the exact numbers your mail server reports.</p>
+      </div>
+      <div class="theme-box">
+        <span>Theme: <b data-theme-name></b></span>
+        <div class="swatches" data-swatches role="group" aria-label="Color theme"></div>
+      </div>
+    </div>
+  </div>
+</header>
 
-    <main class="content">
+<main class="wrap board">
+  {% if not auth_enabled %}
+  <p class="notice"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>No login is set up, so anyone with this address can see the imported accounts and results. Set <code>DASHBOARD_USERNAME</code> and <code>DASHBOARD_PASSWORD</code> before going public.</span></p>
+  {% endif %}
 
-      <section class="page" data-page="dashboard">
-        <div class="hero card">
-          <div class="postmark" id="postmark">
-            <svg class="dial" viewBox="0 0 240 240" aria-hidden="true"><g id="dialTicks"></g><circle class="ring" cx="120" cy="120" r="88"/><circle class="ring dashed" cx="120" cy="120" r="80"/></svg>
-            <div class="dial-center"><b id="statInbox">0</b><span>emails in inboxes</span></div>
-            <svg class="waves" viewBox="0 0 240 80" aria-hidden="true"><path d="M0 12q15-9 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0"/><path d="M0 26q15-9 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0"/><path d="M0 40q15-9 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0"/><path d="M0 54q15-9 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0"/><path d="M0 68q15-9 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0"/></svg>
-          </div>
-          <div class="hero-body">
-            <div class="panel-head"><span class="pill" id="jobStatusPill">Idle</span></div>
-            <h2 id="heroTitle">Ready when you are</h2>
-            <p class="muted" id="dashProgressLabel">No job has been run yet. Import accounts to get started.</p>
-            <div class="split" role="img" id="splitBar" aria-label="No accounts processed"><span class="ok" id="splitOk"></span><span class="bad" id="splitBad"></span></div>
-            <div class="split-key"><span><i class="k ok"></i>Succeeded</span><span><i class="k bad"></i>Failed</span><span><i class="k"></i>Waiting</span><b id="dashPct">0%</b></div>
-            <div class="btn-row">
-              <button class="btn btn-primary" data-goto="check"><svg class="ic " aria-hidden="true"><use href="#i-play"/></svg>Check Mailboxes</button>
-              <button class="btn btn-ghost" data-goto="import"><svg class="ic " aria-hidden="true"><use href="#i-upload"/></svg>Import Accounts</button>
-            </div>
-          </div>
-        </div>
+  <section class="card" id="add" aria-labelledby="addTitle">
+    <header class="card-head"><span class="step">1</span><h2 id="addTitle">Add accounts</h2><span class="pill" id="importCountPill" hidden></span></header>
+    <div class="segmented tabs" id="addTabs" role="group" aria-label="How to add"><button type="button" data-value="file" aria-pressed="true">Upload a list</button><button type="button" data-value="one" aria-pressed="false">Check one mailbox</button></div>
 
-        <div class="stat-strip card" id="statCards">
-          <div class="stat"><span class="stat-ic"><svg class="ic " aria-hidden="true"><use href="#i-users"/></svg></span><div><span>Total Accounts</span><b id="statTotal">0</b><small>in the current batch</small></div></div>
-          <div class="stat good"><span class="stat-ic"><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg></span><div><span>Successfully Checked</span><b id="statSuccess">0</b><small id="statSuccessSub">0% success rate</small></div></div>
-          <div class="stat"><span class="stat-ic"><svg class="ic " aria-hidden="true"><use href="#i-mail"/></svg></span><div><span>Unread Emails</span><b id="statUnread">0</b><small>across checked inboxes</small></div></div>
-          <div class="stat bad"><span class="stat-ic"><svg class="ic " aria-hidden="true"><use href="#i-alert"/></svg></span><div><span>Failed Accounts</span><b id="statFailed">0</b><small>details in Activity Logs</small></div></div>
-        </div>
-
-        <div class="panels-row">
-          <div class="card panel">
-            <div class="panel-head"><h2>Recent activity</h2><button class="link" data-goto="logs">View all</button></div>
-            <ul class="timeline" id="dashMiniLog"></ul>
-          </div>
-          <div class="card panel">
-            <div class="panel-head"><h2>Run a batch</h2></div>
-            <ol class="steps">
-              <li id="stepImport"><button data-goto="import"><span class="num">1</span><span><b>Import accounts</b><small id="stepImportSub">Upload a TXT file</small></span><svg class="ic " aria-hidden="true"><use href="#i-chev"/></svg></button></li>
-              <li id="stepRun"><button data-goto="check"><span class="num">2</span><span><b>Check mailboxes</b><small id="stepRunSub">Start processing the batch</small></span><svg class="ic " aria-hidden="true"><use href="#i-chev"/></svg></button></li>
-              <li id="stepReview"><button data-goto="results"><span class="num">3</span><span><b>Review and export</b><small id="stepReviewSub">Results appear here</small></span><svg class="ic " aria-hidden="true"><use href="#i-chev"/></svg></button></li>
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      <section class="page hidden" data-page="check">
-        <div class="two-col">
-          <div class="card panel">
-            <div class="panel-head"><h2>Batch processing</h2><span class="pill" id="checkStatusPill">Idle</span></div>
-            <p class="muted" id="checkSummary">Import a TXT file of accounts first (see the Import Accounts page).</p>
-            <div class="settings-row"><div class="field"><label for="cfgWorkers">Workers</label>
-  <div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Workers">&minus;</button><input type="number" id="cfgWorkers" min="1" max="20" value="5" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Workers">+</button></div>
-  <small>Mailboxes checked at once</small></div><div class="field"><label for="cfgTimeout">Timeout (seconds)</label>
-  <div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Timeout (seconds)">&minus;</button><input type="number" id="cfgTimeout" min="3" max="60" value="20" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Timeout (seconds)">+</button></div>
-  <small>Per network operation</small></div><div class="field"><label for="cfgRetries">Retries</label>
-  <div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Retries">&minus;</button><input type="number" id="cfgRetries" min="0" max="3" value="1" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Retries">+</button></div>
-  <small>After a network error</small></div></div>
-            <div class="progress-head"><b id="checkPct">0%</b><span id="checkProgressLabel">0 / 0 processed</span></div>
-            <div class="progress-track" id="checkTrack" role="progressbar" aria-label="Batch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="checkProgressFill" style="width:0%"></div></div>
-            <div class="btn-row">
-              <button class="btn btn-primary" id="btnStart"><svg class="ic " aria-hidden="true"><use href="#i-play"/></svg>Start Processing</button>
-              <button class="btn btn-ghost" id="btnPause" disabled><svg class="ic " aria-hidden="true"><use href="#i-pause"/></svg>Pause</button>
-              <button class="btn btn-ghost" id="btnResume" disabled hidden><svg class="ic " aria-hidden="true"><use href="#i-play"/></svg>Resume</button>
-              <button class="btn btn-danger" id="btnCancel" disabled><svg class="ic " aria-hidden="true"><use href="#i-stop"/></svg>Cancel</button>
-            </div>
-            <div class="live-stats" id="liveStats" hidden>
-              <div><span>Processed</span><b id="liveProcessed">0</b></div>
-              <div><span>Success</span><b id="liveSuccess">0</b></div>
-              <div><span>Failed</span><b id="liveFailed">0</b></div>
-              <div class="wide"><span>Current account</span><b id="liveCurrent">&mdash;</b></div>
-            </div>
-          </div>
-
-          <div class="card panel">
-            <div class="panel-head"><h2>Quick single check</h2><svg class="ic accent" aria-hidden="true"><use href="#i-shield"/></svg></div>
-            <p class="muted">Checks one mailbox now. The password is used for this check only and is never stored or logged.</p>
-            <form id="quickForm" class="quick-form">
-              <label>Email address<input name="email" type="email" required placeholder="you@example.com" autocomplete="username"></label>
-              <label>Password / app password<span class="secret"><input name="password" type="password" required autocomplete="current-password"><button type="button" class="reveal" aria-label="Show password" aria-pressed="false"><svg class="ic " aria-hidden="true"><use href="#i-eye"/></svg></button></span></label>
-              <label>IMAP server (optional)<input name="host" type="text" placeholder="Leave blank for supported providers"></label>
-              <button class="btn btn-primary" type="submit"><svg class="ic " aria-hidden="true"><use href="#i-mail"/></svg>Check inbox</button>
-            </form>
-            <p class="form-status" id="quickStatus" role="status" aria-live="polite"></p>
-            <div class="quick-result" id="quickResult" hidden><div><b id="qrTotal">0</b><span>messages</span></div><div><b id="qrUnread">0</b><span>unread</span></div><p id="qrWho"></p></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="page hidden" data-page="import">
-        <div class="two-col wide-first">
-          <div class="card panel">
-            <div class="panel-head"><h2>Upload your account list</h2></div>
-            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload TXT file">
-              <span class="drop-art"><svg class="ic " aria-hidden="true"><use href="#i-upload"/></svg></span>
-              <p class="drop-title">Drag and drop your accounts.txt here</p>
-              <p class="muted">Plain UTF-8 text, up to 5 MB</p>
-              <button class="btn btn-ghost" id="browseBtn" type="button">Browse Files</button>
-              <input type="file" id="fileInput" accept=".txt" hidden>
-            </div>
-            <div class="file-chip" id="fileChip" hidden><svg class="ic accent" aria-hidden="true"><use href="#i-file"/></svg><span id="fileName"></span><span class="muted" id="fileSize"></span></div>
-            <p class="form-status" id="importStatus" role="status" aria-live="polite"></p>
-            <div class="problems" id="importProblems" hidden></div>
-          </div>
-          <div class="card panel">
-            <div class="panel-head"><h2>File format</h2></div>
-            <p class="muted">One account per line. Lines starting with <code>#</code> are ignored.</p>
-            <pre># email:password[:host[:port[:ssl]]]
+    <div id="tabFile">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload TXT file of accounts">
+        <span class="drop-art"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span>
+        <p class="drop-title">Drop your accounts .txt file here</p>
+        <p class="muted">One <code>email:password</code> per line, up to 5 MB</p>
+        <button class="btn btn-primary" id="browseBtn" type="button">Choose file</button>
+        <input type="file" id="fileInput" accept=".txt" hidden>
+      </div>
+      <p class="file-chip" id="fileChip" hidden><b id="fileName"></b><span class="muted" id="fileSize"></span></p>
+      <p class="form-status" id="importStatus" role="status" aria-live="polite"></p>
+      <div class="problems" id="importProblems" hidden></div>
+      <div id="importPreviewPanel" hidden>
+        <ul class="preview" id="importPreviewBody" tabindex="0" aria-label="Imported accounts"></ul>
+        <p class="muted small-text" id="previewNote" hidden></p>
+      </div>
+      <details>
+        <summary>File format</summary>
+        <p class="muted">Add a server, port and SSL setting only if your provider is not recognized. Use <code>false</code> for SSL to connect with STARTTLS. Lines starting with <code>#</code> are skipped.</p>
+        <pre># email:password[:host[:port[:ssl]]]
 you@gmail.com:APP_PASSWORD
 you@example.com:PASSWORD:imap.example.com:993</pre>
-            <p class="muted">Known providers such as Gmail, Outlook, Yahoo and iCloud don't need a server. Accounts are held in memory only.</p>
-          </div>
-        </div>
-        <div class="card panel" id="importPreviewPanel" hidden>
-          <div class="panel-head"><h2>Parsed accounts</h2><span class="pill" id="importCountPill">0</span></div>
-          <div class="table-wrap"><table class="cards-sm"><thead><tr><th>Email</th><th>Provider / Host</th></tr></thead><tbody id="importPreviewBody"></tbody></table></div>
-          <p class="muted" id="previewNote" hidden></p>
-        </div>
-      </section>
+        <p class="muted">Gmail, Yahoo and iCloud need an app password, not your normal one. Passwords stay in server memory and are never saved to disk.</p>
+      </details>
+    </div>
 
-      <section class="page hidden" data-page="results">
-        <div class="card panel">
-          <div class="results-toolbar">
-            <div class="search-box"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg><input id="resultsSearch" type="search" placeholder="Filter by email, provider or error&hellip;" aria-label="Filter results"></div>
-            <div class="segmented" id="resultsStatusFilter" role="group" aria-label="Status"><button data-value="all" aria-pressed="true">All</button><button data-value="ok" aria-pressed="false">Success</button><button data-value="failed" aria-pressed="false">Failed</button></div>
-            <button class="btn btn-primary" id="exportBtn"><svg class="ic " aria-hidden="true"><use href="#i-download"/></svg>Export TXT</button>
-          </div>
-          <div class="table-wrap" id="resultsWrap"><table class="cards-sm"><thead><tr><th>Email Address</th><th>Inbox</th><th>Unread</th><th>Provider</th><th>Status</th><th>Time</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
-          <div class="empty" id="resultsEmpty" hidden><span class="drop-art"><svg class="ic " aria-hidden="true"><use href="#i-table"/></svg></span><b id="emptyTitle">No results yet</b><p class="muted" id="emptyText">Run a batch and each mailbox will be listed here.</p><button class="btn btn-ghost" data-goto="check" id="emptyAction">Check Mailboxes</button></div>
-          <div class="pagination" id="pagination"></div>
-        </div>
-      </section>
+    <div id="tabOne" hidden>
+      <form id="quickForm" class="quick-form">
+        <label>Email address<input name="email" type="email" required placeholder="you@example.com" autocomplete="username"></label>
+        <label>Password or app password<span class="secret"><input name="password" type="password" required autocomplete="current-password"><button type="button" class="reveal" aria-label="Show password" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button></span></label>
+        <label>IMAP server (optional)<input name="host" type="text" placeholder="Leave blank for known providers"></label>
+        <button class="btn btn-primary" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Check this inbox</button>
+      </form>
+      <p class="form-status" id="quickStatus" role="status" aria-live="polite"></p>
+      <div class="quick-result" id="quickResult" hidden>
+        <div><b id="qrTotal"></b><span>emails</span></div><div><b id="qrUnread"></b><span>unread</span></div>
+        <p id="qrWho"></p><p class="muted">Checked <time id="qrTime"></time></p>
+      </div>
+      <p class="muted small-text">A one-off check. The password is used once and not stored, and the count is not added to Results or the export.</p>
+    </div>
+  </section>
 
-      <section class="page hidden" data-page="logs">
-        <div class="card panel">
-          <div class="results-toolbar">
-            <div class="segmented" id="logFilter" role="group" aria-label="Level"><button data-value="all" aria-pressed="true">All</button><button data-value="success" aria-pressed="false">Success</button><button data-value="error" aria-pressed="false">Errors</button><button data-value="warning" aria-pressed="false">Warnings</button><button data-value="info" aria-pressed="false">Info</button></div>
-            <button class="btn btn-ghost" id="logRefresh"><svg class="ic " aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
-          </div>
-          <ul class="timeline full" id="logFeed"></ul>
-        </div>
-      </section>
+  <section class="card" id="check" aria-labelledby="checkTitle">
+    <header class="card-head"><span class="step">2</span><h2 id="checkTitle">Check inboxes</h2><span class="pill" id="checkStatusPill">Idle</span></header>
+    <p class="lead" id="checkSummary">Add a list of accounts first.</p>
+    <button class="btn btn-primary btn-big" id="btnStart"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span id="startLabel">Check inboxes</span></button>
+    <div class="progress-head"><b id="checkPct">0%</b><span id="checkProgressLabel">Nothing checked yet</span></div>
+    <div class="progress-track" id="checkTrack" role="progressbar" aria-label="Check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="checkProgressFill"></div></div>
+    <div class="live-stats">
+      <div><b id="liveProcessed">0</b><span>processed</span></div>
+      <div class="good"><b id="liveSuccess">0</b><span>succeeded</span></div>
+      <div class="bad"><b id="liveFailed">0</b><span>failed</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-soft" id="btnPause" disabled><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Pause</button>
+      <button class="btn btn-soft" id="btnResume" disabled hidden><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Resume</button>
+      <button class="btn btn-danger" id="btnCancel" disabled><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg>Cancel</button>
+    </div>
+    <details>
+      <summary>Speed and retries</summary>
+      <div class="settings-row">
+        <div class="field"><label for="cfgWorkers">Workers</label>
+<div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Workers">&minus;</button><input type="number" id="cfgWorkers" min="1" max="20" value="5" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Workers">+</button></div>
+<small>Mailboxes at once</small></div>
+        <div class="field"><label for="cfgTimeout">Timeout</label>
+<div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Timeout">&minus;</button><input type="number" id="cfgTimeout" min="3" max="60" value="20" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Timeout">+</button></div>
+<small>Seconds to wait</small></div>
+        <div class="field"><label for="cfgRetries">Retries</label>
+<div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Retries">&minus;</button><input type="number" id="cfgRetries" min="0" max="3" value="1" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Retries">+</button></div>
+<small>After network errors</small></div>
+      </div>
+    </details>
+  </section>
 
-      <section class="page hidden" data-page="settings">
-        <div class="card panel">
-          <div class="panel-head"><h2>Color theme</h2><span class="pill" data-theme-name></span></div>
-          <p class="muted">Recolors the whole app and is remembered in this browser.</p>
-          <div class="theme-grid" data-swatches="labelled" id="themeSwatches" role="group" aria-label="Color theme"></div>
-        </div>
-        <div class="card panel">
-          <div class="panel-head"><h2>Processing defaults</h2></div>
-          <p class="muted">Used by batch jobs started from Check Mailboxes. Saved in this browser.</p>
-          <div class="settings-row"><div class="field"><label for="setWorkers">Workers</label>
-  <div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Workers">&minus;</button><input type="number" id="setWorkers" min="1" max="20" value="5" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Workers">+</button></div>
-  <small>Mailboxes checked at once</small></div><div class="field"><label for="setTimeout">Timeout (seconds)</label>
-  <div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Timeout (seconds)">&minus;</button><input type="number" id="setTimeout" min="3" max="60" value="20" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Timeout (seconds)">+</button></div>
-  <small>Per network operation</small></div><div class="field"><label for="setRetries">Retries</label>
-  <div class="stepper"><button type="button" data-step="-1" aria-label="Decrease Retries">&minus;</button><input type="number" id="setRetries" min="0" max="3" value="1" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase Retries">+</button></div>
-  <small>After a network error</small></div></div>
-          <label class="toggle"><input type="checkbox" id="setMask"><span class="switch"></span>Mask email addresses in the Results table</label>
-        </div>
-        <div class="card panel">
-          <div class="panel-head"><h2>Security</h2><svg class="ic accent" aria-hidden="true"><use href="#i-shield"/></svg></div>
-          {% if auth_enabled %}
-          <p class="muted">Login is required for this dashboard (DASHBOARD_USERNAME and DASHBOARD_PASSWORD are set).</p>
-          {% else %}
-          <p class="muted">No login is configured. Set the <code>DASHBOARD_USERNAME</code> and <code>DASHBOARD_PASSWORD</code> environment variables before exposing this publicly.</p>
-          {% endif %}
-          <p class="muted">Login, account checks, imports and job starts are rate limited per IP address.</p>
-        </div>
-      </section>
-    </main>
-  </div>
-</div>
+  <section class="card results-card" id="results" aria-labelledby="resultsTitle">
+    <header class="card-head"><span class="step">3</span><h2 id="resultsTitle">Results</h2><span class="pill" id="jobStatusPill">Idle</span></header>
+    <div class="summary" id="statCards">
+      <div class="total"><span>Emails in inboxes</span><b id="statInbox">&mdash;</b><small id="totalNote">Counts appear after a check.</small></div>
+      <div class="stat"><span>Unread</span><b id="statUnread">&mdash;</b></div>
+      <div class="stat"><span>Accounts</span><b id="statTotal">0</b></div>
+      <div class="stat good"><span>Succeeded</span><b id="statSuccess">0</b></div>
+      <div class="stat bad"><span>Failed</span><b id="statFailed">0</b></div>
+    </div>
+    <div class="toolbar">
+      <div class="search-box"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="resultsSearch" type="search" placeholder="Search email, provider or error" aria-label="Search results"></div>
+      <div class="segmented" id="resultsStatusFilter" role="group" aria-label="Status"><button type="button" data-value="all" aria-pressed="true">All</button><button type="button" data-value="ok" aria-pressed="false">Success</button><button type="button" data-value="failed" aria-pressed="false">Failed</button></div>
+      <label class="toggle"><input type="checkbox" id="setMask"><span class="switch"></span>Hide addresses</label>
+      <button class="btn btn-primary" id="exportBtn"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Export TXT</button>
+    </div>
+    <div class="table-wrap" id="resultsWrap" hidden><table><thead><tr><th>Email address</th><th class="n">Inbox</th><th class="n">Unread</th><th>Provider</th><th>Status</th><th>Checked at (UTC)</th><th class="n">Took</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
+    <div class="empty" id="resultsEmpty"><span class="drop-art"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span><b id="emptyTitle">No results yet</b><p class="muted" id="emptyText">Check your inboxes and each mailbox will be listed here.</p></div>
+    <div class="pagination" id="pagination"></div>
+    <details>
+      <summary>Why a number can differ from your mail app</summary>
+      <p class="muted">The count is what the server reports for the INBOX folder only, at the time shown. Spam, Sent, Archive and other folders are not included. Mail apps often count conversations, so a thread of five messages shows as one there and five here. Gmail&rsquo;s Promotions and Social tabs are part of its inbox.</p>
+    </details>
+    <details id="logDetails">
+      <summary>Activity log</summary>
+      <div class="toolbar">
+        <div class="segmented" id="logFilter" role="group" aria-label="Level"><button type="button" data-value="all" aria-pressed="true">All</button><button type="button" data-value="success" aria-pressed="false">Success</button><button type="button" data-value="error" aria-pressed="false">Errors</button><button type="button" data-value="warning" aria-pressed="false">Warnings</button><button type="button" data-value="info" aria-pressed="false">Info</button></div>
+        <button class="btn btn-soft small" id="logRefresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+      </div>
+      <ul class="log" id="logFeed" tabindex="0" aria-label="Activity"></ul>
+    </details>
+  </section>
+</main>
 
-<dialog id="confirmDialog" class="card">
-  <h2>Cancel this job?</h2>
-  <p class="muted">Accounts that haven't been checked yet will be skipped.</p>
-  <form method="dialog" class="btn-row"><button class="btn btn-ghost" value="no">Keep running</button><button class="btn btn-danger" value="yes">Cancel job</button></form>
+<dialog id="confirmDialog">
+  <h2>Cancel this check?</h2>
+  <p class="muted">Accounts that haven&rsquo;t been checked yet will be skipped.</p>
+  <form method="dialog" class="btn-row"><button class="btn btn-soft" value="no">Keep running</button><button class="btn btn-danger" value="yes">Cancel check</button></form>
 </dialog>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

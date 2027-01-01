@@ -23,6 +23,9 @@
     root.dataset.theme = id;
     document.querySelectorAll("[data-swatch]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.swatch === id)));
     document.querySelectorAll("[data-theme-name]").forEach(el => { el.textContent = THEMES[id]; });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const color = getComputedStyle(root).getPropertyValue("--g1").trim();
+    if (meta && color) meta.content = color;
   }
 
   function select(id) {
@@ -34,29 +37,14 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("[data-swatches]").forEach(wrap => {
-      const labels = wrap.dataset.swatches === "labelled";
       wrap.innerHTML = Object.entries(THEMES).map(([id, name]) =>
-        `<button type="button" class="swatch" data-swatch="${id}" data-name="${name}" aria-label="${name}">
-           <i></i>${labels ? `<span>${name}</span>` : ""}</button>`).join("");
+        `<button type="button" class="swatch" data-swatch="${id}" title="${name}" aria-label="${name}"></button>`).join("");
     });
-    const dock = document.getElementById("accentDock");
-    const trigger = dock && dock.querySelector(".dock-trigger");
-    const setOpen = open => {
-      if (!dock) return;
-      dock.classList.toggle("open", open);
-      trigger.setAttribute("aria-expanded", String(open));
-    };
     document.addEventListener("click", e => {
       const swatch = e.target.closest("[data-swatch]");
-      if (swatch) { select(swatch.dataset.swatch); setOpen(false); return; }
-      if (trigger && trigger.contains(e.target)) setOpen(!dock.classList.contains("open"));
-      else if (dock && !dock.contains(e.target)) setOpen(false);
-    });
-    document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && dock && dock.classList.contains("open")) { setOpen(false); trigger.focus(); }
+      if (swatch) select(swatch.dataset.swatch);
     });
     apply(stored());
-    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("theme-ready")));
   });
 
   window.addEventListener("storage", e => { if (e.key === KEY || e.key === null) apply(stored()); });

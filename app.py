@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Interactive premium dashboard for the mailbox checker.
+"""Interactive dashboard for the mailbox checker.
 
 Routes:
   GET  /                      dashboard shell (requires login if configured)
@@ -25,6 +25,7 @@ processes that can't see each other's jobs.
 """
 from __future__ import annotations
 
+import csv
 import io
 import os
 import re
@@ -44,6 +45,7 @@ from mailbox_checker import Account, Redact, check, discover_imap_host, mask
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB, enough for large TXT imports
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 DASHBOARD_USERNAME = os.environ.get("DASHBOARD_USERNAME", "").strip()
@@ -66,6 +68,18 @@ PROVIDER_NAMES = {
 
 def provider_for(host: str) -> str:
     return PROVIDER_NAMES.get(host.lower(), host)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def safe_next(target: str | None) -> str:
+    """Only follow post-login redirects that stay on this site."""
+    if target and target.startswith("/") and not target.startswith("//") and "\\" not in target:
+        if not any(ord(c) < 32 for c in target):
+            return target
+    return url_for("index")
 
 
 # --------------------------------------------------------------------------
@@ -125,7 +139,7 @@ def login_post():
     password = request.form.get("password", "")
     if secrets.compare_digest(username, DASHBOARD_USERNAME) and secrets.compare_digest(password, DASHBOARD_PASSWORD):
         session["authed"] = True
-        return redirect(request.args.get("next") or url_for("index"))
+        return redirect(safe_next(request.args.get("next")))
     return render_template("login.html", error="Incorrect username or password."), 401
 
 
@@ -142,41 +156,88 @@ def logout():
 #   email:password:host:port
 #   email:password:host:port:ssl(true/false)
 #   '#' starts a comment; blank lines are ignored
+#
+# Passwords may contain ':'. The optional fields are read from the END of the
+# line, and only when they really look like a server name, port or SSL flag.
+# Problem messages never quote the line, because it may contain a password.
 # --------------------------------------------------------------------------
+_EMAIL_RE = re.compile(r"[^\s@,;|]+@[^\s@,;|]+")
+_HOST_RE = re.compile(
+    r"localhost|\d{1,3}(?:\.\d{1,3}){3}|[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
+)
+_SSL_WORDS = {"", "true", "false", "1", "0", "yes", "no"}
+
+
+def split_account_fields(rest: str) -> tuple[str, str, str, str]:
+    """Split "password[:host[:port[:ssl]]]". Raises ValueError for a bad port."""
+    f = rest.split(":")
+    n = len(f)
+
+    def is_host(value: str) -> bool:
+        return bool(_HOST_RE.fullmatch(value.strip()))
+
+    def is_port(value: str) -> bool:
+        return value.strip() == "" or value.strip().isdecimal()
+
+    def host_or_blank(value: str) -> bool:
+        return value.strip() == "" or is_host(value)
+
+    if n >= 4 and host_or_blank(f[-3]) and is_port(f[-2]) and (
+        f[-1].strip().lower() in _SSL_WORDS or (is_host(f[-3]) and f[-2].strip().isdecimal())
+    ):
+        return ":".join(f[:-3]), f[-3].strip(), f[-2].strip(), f[-1].strip()
+    if n >= 3 and host_or_blank(f[-2]) and is_port(f[-1]):
+        return ":".join(f[:-2]), f[-2].strip(), f[-1].strip(), ""
+    if n >= 2 and is_host(f[-1]):
+        return ":".join(f[:-1]), f[-1].strip(), "", ""
+    if n == 2 and f[-1].strip() == "":
+        return f[0], "", "", ""
+    if (n >= 3 and is_host(f[-2])) or (
+        n >= 4 and is_host(f[-3]) and f[-1].strip().lower() in _SSL_WORDS
+    ):
+        raise ValueError("the port is not a number")
+    return rest, "", "", ""
+
+
 def parse_accounts_txt(text: str) -> tuple[list[Account], list[str]]:
     accounts: list[Account] = []
     problems: list[str] = []
+    seen: dict[tuple[str, str, int], int] = {}
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        parts = line.split(":")
-        if len(parts) < 2:
-            problems.append(f"Line {lineno}: expected email:password, got {line!r}")
+        email, separator, rest = line.partition(":")
+        if not separator:
+            problems.append(f"Line {lineno}: expected email:password")
             continue
-        email, password = parts[0].strip(), parts[1]
-        host = parts[2].strip() if len(parts) > 2 and parts[2].strip() else None
-        if "@" not in email:
-            problems.append(f"Line {lineno}: {email!r} is not a valid email address")
+        email = email.strip()
+        if not _EMAIL_RE.fullmatch(email):
+            problems.append(f"Line {lineno}: the first field is not a valid email address")
+            continue
+        try:
+            password, host, port_text, ssl_text = split_account_fields(rest)
+        except ValueError as exc:
+            problems.append(f"Line {lineno}: {exc}")
             continue
         if not password:
             problems.append(f"Line {lineno}: missing password for {email}")
             continue
-        if not host:
-            host = discover_imap_host(email)
+        host = host or discover_imap_host(email)
         if not host:
             problems.append(f"Line {lineno}: no IMAP server known for {email} (add it as a 3rd field)")
             continue
-        port = 993
-        ssl_flag = True
-        if len(parts) > 3 and parts[3].strip():
-            try:
-                port = int(parts[3].strip())
-            except ValueError:
-                problems.append(f"Line {lineno}: port {parts[3]!r} is not a number")
-                continue
-        if len(parts) > 4 and parts[4].strip():
-            ssl_flag = parts[4].strip().lower() not in ("false", "0", "no")
+        port = int(port_text) if port_text else 993
+        if not 0 < port < 65536:
+            problems.append(f"Line {lineno}: the port must be between 1 and 65535")
+            continue
+        ssl_flag = ssl_text.lower() not in ("false", "0", "no")
+        # The same mailbox twice would be added twice into the combined totals.
+        key = (email.lower(), host.lower(), port)
+        if key in seen:
+            problems.append(f"Line {lineno}: same mailbox as line {seen[key]}, so it is counted once")
+            continue
+        seen[key] = lineno
         accounts.append(Account(name=email, host=host, username=email, password=password, port=port, ssl=ssl_flag))
     return accounts, problems
 
@@ -260,6 +321,7 @@ class JobManager:
                     "email": acc.username,
                     "provider": provider_for(acc.host),
                     "processing_time_ms": elapsed_ms,
+                    "checked_at": utc_now(),
                 }
                 if result.ok:
                     job["success"] += 1
@@ -378,6 +440,7 @@ def api_check():
     return jsonify(
         email=email_address, provider=provider_for(host),
         total=result.total, unread=result.unread, status="ok",
+        checked_at=utc_now(),
     )
 
 
@@ -425,9 +488,12 @@ def api_accounts():
 @rate_limited(max_calls=6, period=60)
 def api_start_job():
     payload = request.get_json(silent=True) or {}
-    workers = max(1, min(int(payload.get("workers", 5) or 5), 20))
-    timeout = max(3.0, min(float(payload.get("timeout", 20) or 20), 60.0))
-    retries = max(0, min(int(payload.get("retries", 1) or 0), 3))
+    try:
+        workers = max(1, min(int(payload.get("workers", 5) or 5), 20))
+        timeout = max(3.0, min(float(payload.get("timeout", 20) or 20), 60.0))
+        retries = max(0, min(int(payload.get("retries", 1) or 0), 3))
+    except (TypeError, ValueError, OverflowError):
+        return jsonify(error="Workers, timeout and retries must be numbers."), 400
     try:
         job_id = jobs.start(workers, timeout, retries)
     except RuntimeError as exc:
@@ -476,8 +542,11 @@ def api_job_current():
 def api_results():
     q = request.args.get("q", "")
     status = request.args.get("status", "all")
-    page = max(1, int(request.args.get("page", 1) or 1))
-    page_size = max(1, min(int(request.args.get("page_size", 10) or 10), 100))
+    try:
+        page = max(1, int(request.args.get("page", 1) or 1))
+        page_size = max(1, min(int(request.args.get("page_size", 10) or 10), 100))
+    except ValueError:
+        return jsonify(error="Page numbers must be whole numbers."), 400
     rows, total = jobs.results(q, status, page, page_size)
     return jsonify(rows=rows, total=total, page=page, page_size=page_size)
 
@@ -487,12 +556,16 @@ def api_results():
 def api_export():
     rows, _ = jobs.results("", "all", 1, 1_000_000)
     buf = io.StringIO()
-    buf.write("email,provider,status,total,unread,processing_time_ms,error\n")
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(["email", "provider", "status", "total", "unread", "processing_time_ms", "error", "checked_at"])
     for r in rows:
-        buf.write(
-            f'{r["email"]},{r["provider"]},{r["status"]},{r.get("total") or ""},'
-            f'{r.get("unread") or ""},{r["processing_time_ms"]},"{(r.get("error") or "").replace(chr(34), chr(39))}"\n'
-        )
+        # A real count of 0 must be written as 0; only a failed check is left blank.
+        writer.writerow([
+            r["email"], r["provider"], r["status"],
+            "" if r.get("total") is None else r["total"],
+            "" if r.get("unread") is None else r["unread"],
+            r["processing_time_ms"], r.get("error") or "", r.get("checked_at", ""),
+        ])
     data = buf.getvalue().encode("utf-8")
     return send_file(
         io.BytesIO(data), mimetype="text/plain", as_attachment=True,

@@ -1,6 +1,6 @@
 # InboxPulse — Mailbox Inbox Counter
 
-A premium dark-luxury dashboard for checking IMAP INBOX message counts across
+A bright, one-page dashboard for checking IMAP INBOX message counts across
 many accounts, plus the original lightweight scheduled CLI/report.
 
 ## What's here
@@ -26,7 +26,10 @@ python app.py        # dev server at http://127.0.0.1:5000
 
 ## Deploying on Render
 
-- Start command (`Procfile`, already set): `gunicorn -w 1 --threads 8 --timeout 120 app:app`
+- **Blueprint:** push to GitHub, then choose New > Blueprint in Render. `render.yaml`
+  sets the build and start commands and asks for your dashboard login.
+- **Existing web service:** set the start command in Render's settings to
+  `gunicorn -w 1 --threads 8 --timeout 120 app:app` (same as the `Procfile`).
 - **Use exactly one worker process.** Batch job state and the activity log
   live in this process's memory; a second worker process can't see jobs
   started on the first one. `--threads 8` still gives you concurrency for
@@ -39,35 +42,51 @@ python app.py        # dev server at http://127.0.0.1:5000
     before the dashboard and its API can be used. **Strongly recommended**
     before deploying publicly, since the dashboard can trigger real IMAP
     logins. If unset, the app runs without a login wall and shows a warning
-    in Settings.
+    on the page.
   - `ACCOUNTS_JSON` — only used by the CLI/GitHub Action, unrelated to the
     web dashboard's own TXT import.
 
 ## Using the dashboard
 
-1. **Import Accounts** — drag & drop (or browse to) a `.txt` file, one
-   account per line: `email:password`, optionally `:host`, `:port`, `:ssl`.
-   See `accounts.example.txt`. Invalid lines are reported and skipped; valid
-   ones are parsed and held in memory only (never written to disk).
-2. **Check Mailboxes** — set workers/timeout/retries and click **Start
-   Processing**. Watch live progress, pause/resume, or cancel. A **Quick
-   single check** widget is also here for the original one-off, nothing-
-   stored check.
-3. **Results** — search/filter the table, page through it, or **Export TXT**.
-4. **Activity Logs** — a running feed of job lifecycle and per-account
-   events. Emails are masked in the log (e.g. `jo***@gmail.com`); the
-   Results table itself shows full addresses since that's the data you
-   asked to see there.
-5. **Settings** — the color theme (10 palettes), default workers/timeout/retries, an email-masking toggle
-   for Results.
+One page, three sections, and ten color themes in the header.
+
+1. **Add accounts**: upload a `.txt` file, one account per line, `email:password`
+   with optional `:host:port:ssl` (see `accounts.example.txt`). Passwords may
+   contain `:`. A password that ends in something shaped like a server name
+   (for example `abc:my.host`) is ambiguous, so add the real server after it.
+   A duplicated mailbox is counted once. "Check one mailbox" does a one-off,
+   nothing-stored check.
+2. **Check inboxes**: start, pause, resume or cancel, with live progress.
+   Speed, timeout and retries are under "Speed and retries".
+3. **Results**: totals, search, filters, address masking, `checked_at` (UTC),
+   **Export TXT** (comma-separated, `checked_at` is the last column) and the
+   activity log.
+
+## About the counts
+
+Counts come from IMAP `STATUS INBOX (MESSAGES UNSEEN)`; nothing is opened or
+marked as read. Only the INBOX folder is counted, as individual messages (not
+conversations). A failed check shows no number, and the combined total says when
+it is partial.
+
+Gmail, Yahoo and iCloud need an app password. Microsoft accounts (Outlook,
+Hotmail, Live) often refuse password logins over IMAP because Microsoft expects
+OAuth, which this app does not support.
 
 ## Security notes
 
-- Passwords are **never** written to disk, logged, or included in the
-  activity log or exported file — only email, provider, status, counts and
-  timing are exported.
-- The quick single check's password is used for that one request only, as
-  before.
-- A simple in-memory, per-IP rate limiter guards the check/import/job
-  endpoints against abuse. It resets if the process restarts.
-- Only check mailboxes you're authorized to access.
+- Passwords are never written to disk, logged, or exported.
+- Results and imported accounts are shared by everyone who can open the
+  dashboard, so set a login before deploying.
+- A simple per-IP rate limiter guards login, check, import and job routes.
+- Only check mailboxes you are authorized to access.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests run the real Flask routes and checking code against a local IMAP
+server (`tests/fake_imap.py`). They need the `openssl` command.
