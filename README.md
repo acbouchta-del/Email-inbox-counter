@@ -58,8 +58,8 @@ python app.py        # dev server at http://127.0.0.1:5000
    events. Emails are masked in the log (e.g. `jo***@gmail.com`); the
    Results table itself shows full addresses since that's the data you
    asked to see there.
-5. **Settings** — default workers/timeout/retries, an email-masking toggle
-   for Results, and the accent theme.
+5. **Settings** — the color theme (10 palettes), default workers/timeout/retries, an email-masking toggle
+   for Results.
 
 ## Security notes
 

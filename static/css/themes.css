@@ -1,0 +1,58 @@
+/* The ten themes. Each one defines a complete palette; dashboard.css only ever reads these tokens.
+   bg/surface/raise: page, cards, controls.  a1/a2/a3: accent, highlight, companion.
+   b1/b2/on: primary button gradient and its text. */
+:root, :root[data-theme="purple"]{
+  --bg:#0b0714; --surface:#150f24; --raise:#1f1735; --a1:#9a63f0; --a2:#d3b8ff; --a3:#5b4bd6;
+  --b1:#7c3aed; --b2:#5524b8; --on:#ffffff; --ink:#f3effc; --muted:#aa9fc6}
+:root[data-theme="emerald"]{
+  --bg:#03100c; --surface:#091c15; --raise:#102a20; --a1:#25c98e; --a2:#aaf0d1; --a3:#0e8c8a;
+  --b1:#04795a; --b2:#055a45; --on:#ffffff; --ink:#ecf8f3; --muted:#91b5a7}
+:root[data-theme="royal"]{
+  --bg:#050a1a; --surface:#0b1330; --raise:#131e45; --a1:#5b82ff; --a2:#b5c8ff; --a3:#3a3fd0;
+  --b1:#2f55d4; --b2:#2239a6; --on:#ffffff; --ink:#eef2ff; --muted:#99a7d0}
+:root[data-theme="ruby"]{
+  --bg:#12050a; --surface:#200a12; --raise:#30101c; --a1:#f0386b; --a2:#ffb0c2; --a3:#a3173f;
+  --b1:#c4123f; --b2:#8a0f31; --on:#ffffff; --ink:#fdeef2; --muted:#c69aa7}
+:root[data-theme="amber"]{
+  --bg:#0f0b03; --surface:#1b1508; --raise:#29200d; --a1:#f2b21b; --a2:#ffe29a; --a3:#b8690f;
+  --b1:#ffd666; --b2:#e79f0c; --on:#1c1200; --ink:#fbf5e8; --muted:#bfae8a}
+:root[data-theme="turquoise"]{
+  --bg:#021013; --surface:#071c21; --raise:#0d2a31; --a1:#17cfc4; --a2:#a3f5ec; --a3:#1479a8;
+  --b1:#55e6d9; --b2:#12b3ad; --on:#02201f; --ink:#eafafa; --muted:#8db5b8}
+:root[data-theme="rose"]{
+  --bg:#130710; --surface:#200e1b; --raise:#2f1528; --a1:#f46aa8; --a2:#ffc6de; --a3:#b0459b;
+  --b1:#ff9cc6; --b2:#ee629f; --on:#2a0517; --ink:#fdf0f6; --muted:#c7a2b6}
+:root[data-theme="ice"]{
+  --bg:#060e17; --surface:#0d1a27; --raise:#152739; --a1:#86ceff; --a2:#dcf2ff; --a3:#4c82c4;
+  --b1:#d3efff; --b2:#82c6f7; --on:#06223a; --ink:#f0f8ff; --muted:#9bb3c9}
+:root[data-theme="silver"]{
+  --bg:#0a0b0d; --surface:#14161a; --raise:#1f2228; --a1:#c3cbd8; --a2:#f6f8fc; --a3:#687386;
+  --b1:#f4f6fa; --b2:#a8b1c0; --on:#101318; --ink:#f4f5f7; --muted:#a4abb7}
+:root[data-theme="sunset"]{
+  --bg:#130804; --surface:#21100a; --raise:#311910; --a1:#ff7438; --a2:#ffc29a; --a3:#cf3766;
+  --b1:#ff9a5c; --b2:#f5631f; --on:#240b00; --ink:#fdf1ea; --muted:#c7a594}
+
+/* Swatch colors (fixed, so every swatch shows its own theme) */
+[data-swatch="emerald"]{--s1:#25c98e;--s2:#aaf0d1;--s3:#055a45}
+[data-swatch="royal"]{--s1:#4f74f3;--s2:#b5c8ff;--s3:#1e3a9f}
+[data-swatch="ruby"]{--s1:#e0245e;--s2:#ff9db0;--s3:#881337}
+[data-swatch="amber"]{--s1:#f5b301;--s2:#ffe29a;--s3:#a86a00}
+[data-swatch="turquoise"]{--s1:#14c8bd;--s2:#a3f5ec;--s3:#0b6f78}
+[data-swatch="purple"]{--s1:#8746e0;--s2:#d3b8ff;--s3:#4c1d95}
+[data-swatch="rose"]{--s1:#f4619f;--s2:#ffd0e3;--s3:#b03a73}
+[data-swatch="ice"]{--s1:#8fd3ff;--s2:#f0faff;--s3:#4c82c4}
+[data-swatch="silver"]{--s1:#b9c2d0;--s2:#ffffff;--s3:#687386}
+[data-swatch="sunset"]{--s1:#ff6b2c;--s2:#ffc29a;--s3:#cf3766}
+
+@property --bg{syntax:"<color>";inherits:true;initial-value:#0b0714}
+@property --surface{syntax:"<color>";inherits:true;initial-value:#150f24}
+@property --raise{syntax:"<color>";inherits:true;initial-value:#1f1735}
+@property --a1{syntax:"<color>";inherits:true;initial-value:#9a63f0}
+@property --a2{syntax:"<color>";inherits:true;initial-value:#d3b8ff}
+@property --a3{syntax:"<color>";inherits:true;initial-value:#5b4bd6}
+@property --b1{syntax:"<color>";inherits:true;initial-value:#7c3aed}
+@property --b2{syntax:"<color>";inherits:true;initial-value:#5524b8}
+@property --on{syntax:"<color>";inherits:true;initial-value:#ffffff}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#f3effc}
+@property --muted{syntax:"<color>";inherits:true;initial-value:#aa9fc6}
+:root.theme-ready{transition:--bg .5s,--surface .5s,--raise .5s,--a1 .5s,--a2 .5s,--a3 .5s,--b1 .5s,--b2 .5s,--on .3s,--ink .5s,--muted .5s}
