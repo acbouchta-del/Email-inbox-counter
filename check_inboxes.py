@@ -21,7 +21,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
-from flask import Flask, Response
+from flask import Flask, request, jsonify
 
 log = logging.getLogger("inbox-check")
 
@@ -230,11 +230,20 @@ main{max-width:980px;margin:auto;padding:64px 18px 40px}
 h1{margin:0;font-size:2rem}
 .time{color:var(--muted);margin:6px 0 28px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.entry{margin:22px 0 8px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.entry h2{margin:0 0 14px;color:var(--a);font-size:1.15rem}
+#mailbox-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+#mailbox-form label{display:block;color:var(--muted);font-size:.9rem}
+#mailbox-form input{margin:6px 0 0}
+#mailbox-form button{padding:13px 16px;border:0;border-radius:12px;background:var(--a);color:#151515;font:inherit;font-weight:700;cursor:pointer}
+#mailbox-form button:disabled{opacity:.6;cursor:wait}
+#form-status{grid-column:1/-1;margin:0;color:var(--a)}
+.privacy{margin:10px 0 0;color:var(--muted);font-size:.8rem}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
 .card b{display:block;font-size:2.4rem;font-variant-numeric:tabular-nums}
 .card span{color:var(--muted)}
 .unread b{color:var(--a)} .errors b{color:var(--rose)}
-input{width:100%;margin:28px 0 12px;padding:13px 16px;border-radius:12px;border:1px solid var(--line);
+input{width:100%;margin:6px 0 12px;padding:13px 16px;border-radius:12px;border:1px solid var(--line);
 background:var(--panel);color:var(--ink);font:inherit}
 input:focus-visible{outline:2px solid var(--a)}
 .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
@@ -245,6 +254,7 @@ tr:last-child td{border-bottom:0}
 .num{font-variant-numeric:tabular-nums}
 .ok{color:var(--mint)} .bad{color:var(--rose)}
 #empty{padding:20px;text-align:center;color:var(--muted)}
+@media(max-width:600px){main{padding-top:58px}.status{font-size:.75rem;right:8px;top:8px}}
 </style>
 </head>
 <body>
@@ -253,7 +263,18 @@ __STATUS__
 <nav class="swatches" aria-label="Color theme"></nav>
 <h1>📬 Mailbox report</h1>
 <p class="time">Last check: <bdi>__TIME__</bdi></p>
-<section class="cards">__CARDS__</section>
+<section class="entry">
+  <h2>Add mailbox</h2>
+  <form id="mailbox-form">
+    <label>Email address<input name="email" type="email" autocomplete="username" required placeholder="you@example.com"></label>
+    <label>Password / app password<input name="password" type="password" autocomplete="current-password" required placeholder="Use an app password when your provider requires one"></label>
+    <label>IMAP server (optional)<input name="host" type="text" placeholder="Leave blank for supported providers"></label>
+    <button id="check-btn" type="submit">Check inbox</button>
+    <p id="form-status" role="status" aria-live="polite"></p>
+  </form>
+  <p class="privacy">Credentials are used for this check only and are not saved by this app. Use this only for mailboxes you are authorized to access.</p>
+</section>
+<section class="cards" id="summary-cards">__CARDS__</section>
 <input id="q" type="search" placeholder="Search accounts or errors…" aria-label="Search">
 <div class="wrap">
 <table>
@@ -292,6 +313,41 @@ document.getElementById("q").addEventListener("input",e=>{
   let shown=0;
   rows.forEach(r=>{r.hidden=!r.textContent.toLowerCase().includes(q);if(!r.hidden)shown++;});
   document.getElementById("empty").hidden=shown>0;
+});
+const form=document.getElementById("mailbox-form");
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=document.getElementById("check-btn");
+  const status=document.getElementById("form-status");
+  const data=Object.fromEntries(new FormData(form).entries());
+  button.disabled=true; status.textContent="Connecting to mailbox…";
+  try{
+    const response=await fetch("/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.error||"Check failed");
+    const tbody=document.querySelector("tbody");
+    const tr=document.createElement("tr");
+    [result.name,result.username,String(result.total),String(result.unread),result.status].forEach((value,i)=>{
+      const td=document.createElement("td");
+      td.textContent=value;
+      if(i===4) td.className="ok";
+      tr.append(td);
+    });
+    tbody.prepend(tr);
+    const rowsNow=[...tbody.querySelectorAll("tr")];
+    const successful=rowsNow.filter(row=>row.cells.length===5 && row.cells[4].classList.contains("ok"));
+    const total=successful.reduce((sum,row)=>sum+(Number(row.cells[2].textContent)||0),0);
+    const unread=successful.reduce((sum,row)=>sum+(Number(row.cells[3].textContent)||0),0);
+    document.querySelector("#summary-cards").innerHTML=
+      `<div class="card"><b>${rowsNow.length}</b><span>Accounts</span></div>`+
+      `<div class="card"><b>${total}</b><span>Total emails</span></div>`+
+      `<div class="card unread"><b>${unread}</b><span>Unread</span></div>`+
+      `<div class="card errors"><b>${rowsNow.length-successful.length}</b><span>Errors</span></div>`;
+    status.textContent="Inbox checked successfully.";
+    form.elements.password.value="";
+    document.getElementById("q").dispatchEvent(new Event("input"));
+  }catch(err){status.textContent=err.message;}
+  finally{button.disabled=false;}
 });
 </script>
 </body>
@@ -380,53 +436,91 @@ def main() -> int:
     return 0 if all(r.ok for r in results) else 1
 
 
-# Flask entry point for Render / Gunicorn.
+
+# Web app: credentials are accepted only for the duration of a single request.
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
+
+
+def discover_imap_host(address: str) -> str | None:
+    domain = address.rsplit("@", 1)[-1].lower().strip()
+    known = {
+        "gmail.com": "imap.gmail.com",
+        "googlemail.com": "imap.gmail.com",
+        "yahoo.com": "imap.mail.yahoo.com",
+        "ymail.com": "imap.mail.yahoo.com",
+        "rocketmail.com": "imap.mail.yahoo.com",
+        "outlook.com": "outlook.office365.com",
+        "hotmail.com": "outlook.office365.com",
+        "live.com": "outlook.office365.com",
+        "msn.com": "outlook.office365.com",
+        "icloud.com": "imap.mail.me.com",
+        "me.com": "imap.mail.me.com",
+        "mac.com": "imap.mail.me.com",
+        "aol.com": "imap.aol.com",
+        "zoho.com": "imap.zoho.com",
+        "zohomail.com": "imap.zoho.com",
+        "gmx.com": "imap.gmx.com",
+        "gmx.net": "imap.gmx.net",
+        "mail.com": "imap.mail.com",
+        "fastmail.com": "imap.fastmail.com",
+        "proton.me": "127.0.0.1",  # Proton Mail Bridge is local; not usable on Render.
+        "protonmail.com": "127.0.0.1",
+    }
+    return known.get(domain)
 
 
 @app.get("/")
-def web_report():
-    """Run the configured IMAP checks and display the HTML report."""
-    try:
-        accounts = load_accounts(Path("accounts.json"))
-    except ConfigError as exc:
-        message = html.escape(str(exc))
-        page = f"""<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mailbox report setup</title>
-<body style="font-family:system-ui;max-width:760px;margin:50px auto;padding:20px;background:#101014;color:#eee">
-<h1>Mailbox report</h1>
-<p>App is running, but account configuration is missing or invalid.</p>
-<pre style="white-space:pre-wrap;color:#ff9aaa">{message}</pre>
-<p>On Render, add an <b>ACCOUNTS_JSON</b> environment variable containing a JSON list of the accounts you are authorized to access.</p>
-</body></html>"""
-        return Response(page, status=503, mimetype="text/html")
-
-    workers = max(1, min(int(os.environ.get("CHECK_WORKERS", "5")), len(accounts)))
-    timeout = max(1.0, float(os.environ.get("CHECK_TIMEOUT", "20")))
-    retries = max(0, int(os.environ.get("CHECK_RETRIES", "1")))
-
-    redact = Redact([a.password for a in accounts])
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(
-            lambda account: check(account, timeout, retries, redact), accounts
-        ))
-
-    # Do not expose complete email addresses in the public report.
-    for result in results:
-        result.username = mask(result.username)
-
-    with tempfile.TemporaryDirectory() as temp_dir:
-        report_path = Path(temp_dir) / "report.html"
-        write_report(results, report_path)
-        page = report_path.read_text(encoding="utf-8")
-
-    return Response(page, mimetype="text/html")
+def home():
+    empty_cards = "".join(
+        f'<div class="card {css}"><b>0</b><span>{label}</span></div>'
+        for css, label in (("", "Accounts"), ("", "Total emails"),
+                           ("unread", "Unread"), ("errors", "Errors"))
+    )
+    page = (PAGE.replace("__BG__", background())
+                .replace("__STATUS__", '<div class="status">● System Online</div>')
+                .replace("__TIME__", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+                .replace("__CARDS__", empty_cards)
+                .replace("__ROWS__", ""))
+    return page
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}, 200
+@app.post("/check")
+def web_check():
+    payload = request.get_json(silent=True) or {}
+    email_address = str(payload.get("email", "")).strip()
+    password = str(payload.get("password", ""))
+    custom_host = str(payload.get("host", "")).strip()
+
+    if not email_address or "@" not in email_address or not password:
+        return jsonify(error="Enter a valid email address and password."), 400
+
+    host = custom_host or discover_imap_host(email_address)
+    if not host:
+        return jsonify(error="IMAP server not recognized. Enter your provider's IMAP server in the optional field."), 400
+    if host in {"127.0.0.1", "localhost"}:
+        return jsonify(error="This provider needs its own local mail bridge, which cannot run on this hosted server."), 400
+
+    account = Account(
+        name=email_address,
+        host=host,
+        username=email_address,
+        password=password,
+        port=993,
+        ssl=True,
+    )
+    # No retries for web submissions: repeated bad logins can lock an account.
+    result = check(account, timeout=15, retries=0, redact=Redact([password]))
+    if not result.ok:
+        return jsonify(error=result.error), 400
+
+    return jsonify(
+        name=email_address,
+        username=email_address,
+        total=result.total,
+        unread=result.unread,
+        status="OK",
+    )
 
 
 
