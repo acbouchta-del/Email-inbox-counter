@@ -21,6 +21,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
+from flask import Flask, Response
 
 log = logging.getLogger("inbox-check")
 
@@ -377,6 +378,56 @@ def main() -> int:
     print_console(results)
     write_report(results, args.output)
     return 0 if all(r.ok for r in results) else 1
+
+
+# Flask entry point for Render / Gunicorn.
+app = Flask(__name__)
+
+
+@app.get("/")
+def web_report():
+    """Run the configured IMAP checks and display the HTML report."""
+    try:
+        accounts = load_accounts(Path("accounts.json"))
+    except ConfigError as exc:
+        message = html.escape(str(exc))
+        page = f"""<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mailbox report setup</title>
+<body style="font-family:system-ui;max-width:760px;margin:50px auto;padding:20px;background:#101014;color:#eee">
+<h1>Mailbox report</h1>
+<p>App is running, but account configuration is missing or invalid.</p>
+<pre style="white-space:pre-wrap;color:#ff9aaa">{message}</pre>
+<p>On Render, add an <b>ACCOUNTS_JSON</b> environment variable containing a JSON list of the accounts you are authorized to access.</p>
+</body></html>"""
+        return Response(page, status=503, mimetype="text/html")
+
+    workers = max(1, min(int(os.environ.get("CHECK_WORKERS", "5")), len(accounts)))
+    timeout = max(1.0, float(os.environ.get("CHECK_TIMEOUT", "20")))
+    retries = max(0, int(os.environ.get("CHECK_RETRIES", "1")))
+
+    redact = Redact([a.password for a in accounts])
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(
+            lambda account: check(account, timeout, retries, redact), accounts
+        ))
+
+    # Do not expose complete email addresses in the public report.
+    for result in results:
+        result.username = mask(result.username)
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        report_path = Path(temp_dir) / "report.html"
+        write_report(results, report_path)
+        page = report_path.read_text(encoding="utf-8")
+
+    return Response(page, mimetype="text/html")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}, 200
+
 
 
 if __name__ == "__main__":
