@@ -1,0 +1,4 @@
+[
+  {"name": "Personal", "host": "imap.gmail.com", "username": "you@gmail.com", "password": "APP_PASSWORD"},
+  {"name": "Work", "host": "imap.example.com", "port": 143, "ssl": false, "username": "you@example.com", "password": "PASSWORD"}
+]
