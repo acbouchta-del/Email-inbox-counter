@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+import socket
 import ssl
 import sys
 import time
@@ -89,9 +90,19 @@ def load_accounts(path: Path) -> list[Account]:
     for i, item in enumerate(data, 1):
         if not isinstance(item, dict):
             raise ConfigError(f"Account #{i} is not an object")
-        missing = [k for k in ("host", "username", "password") if not item.get(k)]
-        if missing:
+        username = str(item.get("username") or "").strip()
+        password = item.get("password")
+        if not username or not password:
+            missing = [k for k in ("username", "password") if not item.get(k)]
             raise ConfigError(f"Account #{i} is missing: {', '.join(missing)}")
+        host = str(item.get("host") or "").strip()
+        if not host:
+            host = discover_imap_host(username) or ""
+        if not host:
+            domain = username.rsplit("@", 1)[-1].lower().strip()
+            host = f"imap.{domain}" if domain else ""
+        if not host:
+            raise ConfigError(f"Account #{i}: no IMAP server known for {username}")
         use_ssl = item.get("ssl", True)
         if not isinstance(use_ssl, bool):
             raise ConfigError(f"Account #{i}: 'ssl' must be true or false")
@@ -100,10 +111,10 @@ def load_accounts(path: Path) -> list[Account]:
         except (TypeError, ValueError):
             raise ConfigError(f"Account #{i}: 'port' must be a number") from None
         accounts.append(Account(
-            name=str(item.get("name") or item["username"]),
-            host=str(item["host"]),
-            username=str(item["username"]),
-            password=str(item["password"]),
+            name=str(item.get("name") or username),
+            host=host,
+            username=username,
+            password=str(password),
             port=port,
             ssl=use_ssl,
         ))
@@ -435,8 +446,21 @@ def main() -> int:
     return 0 if all(r.ok for r in results) else 1
 
 
+def _can_resolve(host: str, port: int = 993, timeout: float = 1.5) -> bool:
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        if not infos:
+            return False
+        with socket.create_connection((infos[0][4][0], port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def discover_imap_host(address: str) -> str | None:
     """Guess a well-known provider's IMAP host from an email address's domain."""
+    if "@" not in address:
+        return None
     domain = address.rsplit("@", 1)[-1].lower().strip()
     known = {
         "gmail.com": "imap.gmail.com",
@@ -460,5 +484,24 @@ def discover_imap_host(address: str) -> str | None:
         "fastmail.com": "imap.fastmail.com",
         "proton.me": "127.0.0.1",  # Proton Mail Bridge is local; not usable on Render.
         "protonmail.com": "127.0.0.1",
+        "freenet.de": "mx.freenet.de",
+        "web.de": "imap.web.de",
+        "posteo.de": "posteo.de",
+        "t-online.de": "secureimap.t-online.de",
+        "yandex.ru": "imap.yandex.com",
+        "sina.com": "imap.sina.com",
+        "freemail.hu": "imap.freemail.hu",
+        "telefonica.net": "imap.telefonica.net",
+        "mail.dk": "imap.mail.dk",
+        "nifty.com": "imap.nifty.com",
+        "terra.com.br": "imap.terra.com.br",
+        "videotron.ca": "imap.videotron.ca",
+        "singnet.com.sg": "imap.singnet.com.sg",
     }
-    return known.get(domain)
+    if domain in known:
+        return known[domain]
+
+    for candidate in (f"imap.{domain}", f"mail.{domain}", f"mx.{domain}", domain):
+        if _can_resolve(candidate, 993):
+            return candidate
+    return None
